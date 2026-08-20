@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Первый БИТ — интерактивное обучение Службы качества</title>
+<style>
+  :root{
+    --red:#e31e24;
+    --red-d:#b31217;
+    --blue:#0b5fbf;
+    --ink:#1c2733;
+    --muted:#5c6b7a;
+    --bg:#f3f6fb;
+    --card:#ffffff;
+    --ok:#16a34a;
+    --ok-bg:#e9f9ef;
+    --bad:#dc2626;
+    --bad-bg:#fdeaea;
+    --gold:#f59e0b;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(20,40,80,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    overflow-x:hidden;
+  }
+  .bg{
+    position:fixed;inset:0;z-index:-2;
+    background:linear-gradient(135deg,#0b5fbf 0%,#0a4a92 40%,#7a1530 100%);
+  }
+  .bg::before{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background:
+      radial-gradient(600px 300px at 10% 10%,rgba(255,255,255,.10),transparent 70%),
+      radial-gradient(700px 350px at 90% 20%,rgba(227,30,36,.35),transparent 70%),
+      radial-gradient(600px 400px at 50% 100%,rgba(255,255,255,.07),transparent 70%);
+  }
+  .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.35;animation:float 14s ease-in-out infinite}
+  .blob.b1{width:340px;height:340px;background:#e31e24;top:-80px;left:-60px}
+  .blob.b2{width:420px;height:420px;background:#f59e0b;bottom:-120px;right:-100px;animation-delay:-5s}
+  .blob.b3{width:280px;height:280px;background:#ffffff;top:40%;left:60%;animation-delay:-9s;opacity:.12}
+  @keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-40px) scale(1.06)}}
+
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 60px;min-height:100vh;display:flex;flex-direction:column}
+  .card{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:34px 36px;position:relative;animation:pop .45s cubic-bezier(.2,.9,.3,1.2);
+    margin:auto 0;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+
+  .topbar{display:flex;align-items:center;gap:14px;margin-bottom:20px;color:#fff}
+  .logo{height:44px;padding:0 14px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--red);font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.25);white-space:nowrap}
+  .topbar h1{font-size:18px;font-weight:700;line-height:1.25}
+  .topbar p{font-size:12.5px;opacity:.85}
+
+  .progress{height:10px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-bottom:22px}
+  .progress span{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffd34d,#ff9d2e);border-radius:99px;transition:width .4s ease}
+
+  .step{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+  .slide-title{font-size:24px;font-weight:800;margin-bottom:14px;line-height:1.3}
+  .slide-body{font-size:15.5px;line-height:1.7;color:#33414e}
+  .slide-body b{color:var(--red-d)}
+
+  .topics{display:grid;gap:14px;margin-top:6px}
+  .topic{display:flex;gap:16px;align-items:flex-start;border:2px solid #e2e9f4;border-radius:16px;padding:18px;background:#fbfcff;cursor:pointer;transition:all .15s ease;text-align:left;width:100%;font-family:inherit}
+  .topic:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:var(--shadow)}
+  .topic .tic{font-size:32px;width:60px;height:60px;flex:0 0 60px;border-radius:14px;background:#eef5ff;display:flex;align-items:center;justify-content:center}
+  .topic h3{font-size:17px;margin-bottom:4px}
+  .topic p{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .topic .badge{display:inline-block;font-size:11px;background:var(--red);color:#fff;border-radius:99px;padding:3px 10px;margin-top:7px;font-weight:700;letter-spacing:.3px}
+
+  .info-grid{display:grid;gap:12px;margin-top:16px}
+  .info-row{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;background:#f6f9ff;border:1px solid #dbe6f7;border-radius:12px;padding:12px 14px}
+  .info-row .num{width:30px;height:30px;border-radius:9px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+  .info-row.red .num{background:var(--red)}
+  .info-row.green .num{background:var(--ok)}
+  .info-row.gold .num{background:var(--gold);color:#7c4a00}
+  .info-row h4{font-size:14.5px;margin-bottom:3px}
+  .info-row p{font-size:13.5px;color:#4a5a6b;line-height:1.5}
+  .info-row .ok{color:var(--ok);font-weight:700}
+  .info-row .bad{color:var(--bad);font-weight:700}
+
+  table.mini{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+  table.mini th{background:var(--blue);color:#fff;text-align:left;padding:9px 12px;font-size:13px}
+  table.mini td{border-bottom:1px solid #e4ecf6;padding:9px 12px;vertical-align:top}
+  table.mini tr:nth-child(even) td{background:#f8fafe}
+  table.mini th:first-child{border-radius:10px 0 0 10px}
+  table.mini th:last-child{border-radius:0 10px 10px 0}
+
+  .alert{border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.6;margin-top:16px}
+  .alert.red{background:var(--bad-bg);color:#8f1d1d;border:1px solid #f5c2c2}
+  .alert.green{background:var(--ok-bg);color:#166534;border:1px solid #bfe8d0}
+  .alert.gold{background:#fff7e6;color:#7c4a00;border:1px solid #f3d9a6}
+  .alert.blue{background:#eef5ff;color:#1e4f8f;border:1px solid #cfe0f7}
+
+  .nav{display:flex;justify-content:space-between;gap:12px;margin-top:26px}
+  .btn{
+    border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:15px;
+    border-radius:12px;padding:13px 22px;transition:transform .12s ease,box-shadow .12s ease,opacity .2s;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;box-shadow:0 6px 16px rgba(227,30,36,.35)}
+  .btn-primary:hover{box-shadow:0 8px 22px rgba(227,30,36,.45)}
+  .btn-blue{background:linear-gradient(135deg,#0b5fbf,#084a95);color:#fff;box-shadow:0 6px 16px rgba(11,95,191,.35)}
+  .btn-ghost{background:#eef2f8;color:#33414e}
+  .btn-ghost:hover{background:#e2e9f4}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.big{font-size:17px;padding:16px 30px;margin-top:8px}
+
+  .check{border:2px solid #e2e9f4;border-radius:14px;padding:18px;margin-top:18px;background:#fbfcff}
+  .check h4{font-size:15px;margin-bottom:12px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #e2e9f4;border-radius:12px;padding:12px 14px;font-family:inherit;font-size:14.5px;color:#33414e;cursor:pointer;margin-bottom:8px;transition:all .15s ease}
+  .opt:hover{border-color:var(--blue);background:#f4f8ff}
+  .opt.sel-correct{border-color:var(--ok);background:var(--ok-bg);color:#166534;font-weight:700}
+  .opt.sel-wrong{border-color:var(--bad);background:var(--bad-bg);color:#8f1d1d}
+  .opt:disabled{cursor:not-allowed}
+  .check-msg{font-size:14px;font-weight:600;margin-top:10px}
+  .check-msg.good{color:var(--ok)}
+  .check-msg.bad{color:var(--bad)}
+
+  .quiz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .q-num{font-size:13px;font-weight:700;color:var(--muted)}
+  .q-title{font-size:19px;font-weight:800;line-height:1.4;margin-bottom:18px}
+  .feedback{margin-top:14px;border-radius:12px;padding:13px 16px;font-size:14.5px;line-height:1.6}
+  .feedback.good{background:var(--ok-bg);border:1px solid #bfe8d0;color:#166534}
+  .feedback.bad{background:var(--bad-bg);border:1px solid #f5c2c2;color:#8f1d1d}
+
+  .result-top{text-align:center;padding:10px 0 4px}
+  .big-score{font-size:64px;font-weight:900;line-height:1}
+  .big-score b{color:var(--red)}
+  .grade{display:inline-block;margin-top:14px;font-size:16px;font-weight:800;color:#fff;border-radius:99px;padding:9px 22px;background:linear-gradient(135deg,var(--red),var(--red-d))}
+  .grade.gold{background:linear-gradient(135deg,#f59e0b,#d97706)}
+  .grade.green{background:linear-gradient(135deg,#16a34a,#15803d)}
+  .grade.gray{background:linear-gradient(135deg,#64748b,#475569)}
+  .result-stats{display:flex;justify-content:center;gap:14px;margin:18px 0 6px;flex-wrap:wrap}
+  .stat{background:#f6f9ff;border:1px solid #dbe6f7;border-radius:12px;padding:10px 18px;text-align:center}
+  .stat b{display:block;font-size:20px;color:var(--blue)}
+  .stat span{font-size:12.5px;color:var(--muted)}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 16px}
+  .tab{border:2px solid #e2e9f4;background:#fff;color:#33414e;border-radius:99px;padding:8px 16px;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;transition:all .15s ease}
+  .tab:hover{border-color:var(--blue)}
+  .tab.on{background:var(--red);border-color:var(--red);color:#fff}
+  .lb{list-style:none;margin-top:6px}
+  .lb li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;margin-bottom:8px;background:#f6f9ff;border:1px solid #e2e9f4}
+  .lb li.me{background:#fff7e6;border-color:#f3d9a6}
+  .lb .pos{width:34px;height:34px;border-radius:10px;background:#eef2f8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:var(--muted);flex:0 0 34px}
+  .lb li:nth-child(1) .pos{background:linear-gradient(135deg,#ffe08a,#f59e0b);color:#7c4a00}
+  .lb li:nth-child(2) .pos{background:linear-gradient(135deg,#e2e8f0,#94a3b8);color:#334155}
+  .lb li:nth-child(3) .pos{background:linear-gradient(135deg,#fcd9b8,#d97706);color:#7c4a00}
+  .lb .who{flex:1;min-width:0}
+  .lb .who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lb .who small{font-size:12px;color:var(--muted)}
+  .lb .pts{font-weight:800;font-size:16px;color:var(--blue)}
+  .lb .tpc{font-size:10.5px;font-weight:700;color:#fff;background:var(--blue);border-radius:99px;padding:2px 8px;white-space:nowrap}
+  .lb .tpc.g2{background:#b45309}
+  .lb .tpc.g3{background:#7c3aed}
+
+  .footer{text-align:center;color:rgba(255,255,255,.75);font-size:12.5px;margin-top:auto;padding-top:24px}
+  .center{text-align:center}
+  .big-title{font-size:28px;font-weight:900;line-height:1.25;margin-bottom:10px}
+  .sub{color:var(--muted);font-size:15px;line-height:1.6;margin-bottom:22px}
+  input[type=text]{
+    width:100%;padding:14px 16px;border:2px solid #dbe4f0;border-radius:12px;font-size:16px;font-family:inherit;
+    outline:none;transition:border .15s ease;margin-bottom:14px;
+  }
+  input[type=text]:focus{border-color:var(--blue)}
+  select{
+    width:100%;padding:13px 14px;border:2px solid #dbe4f0;border-radius:12px;font-size:15px;font-family:inherit;
+    background:#fff;outline:none;margin-bottom:14px;transition:border .15s ease;
+  }
+  select:focus{border-color:var(--blue)}
+  .hint{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.6}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:99}
+
+  @media (max-width:640px){
+    .card{padding:22px 18px}
+    .slide-title{font-size:20px}
+    .big-title{font-size:23px}
+    .nav{flex-direction:column}
+    .nav .btn{justify-content:center}
+  }
+</style>
+</head>
+<body>
+<div class="bg">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+<canvas id="confetti"></canvas>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo">Первый БИТ</div>
+    <div>
+      <h1>Интерактивное обучение</h1>
+      <p>Офис Санкт-Петербург · Служба качества · 4 модуля обучения с тестами</p>
+    </div>
+  </div>
+  <div class="progress"><span id="pbar"></span></div>
+
+  <div class="card" id="card">
+    <div id="view"></div>
+  </div>
+  <div class="footer">Первый БИТ · Результаты сохраняются в этом браузере и попадают в таблицу лидеров офиса</div>
+</div>
+
+<script>
+/* ================= ГРАДАЦИЯ ================= */
+const GRADES = [
+  { min:90, name:"🏆 Эксперт!", cls:"gold", note:"Блестящий результат! Вы отлично усвоили материал." },
+  { min:75, name:"🌟 Отличный результат!", cls:"", note:"Отличная работа! Пара нюансов — и вы эксперт." },
+  { min:50, name:"👍 Хорошо, но стоит повторить", cls:"green", note:"Вы усвоили базу. Рекомендуем перечитать сложные разделы и пройти тест ещё раз." },
+  { min:0,  name:"📚 Стоит повторить материал", cls:"gray", note:"Рекомендуем пройти обучение ещё раз — и вы обязательно справитесь!" },
+];
+
+const LS_KEY = "bit_spb_quality_leaders_v3";
+
+// ⬇️ ВСТАВЬТЕ СЮДА URL ВАШЕГО ВЕБ-ПРИЛОЖЕНИЯ APPS SCRIPT (см. настройку ниже)
+const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyQNGsBB6U9DkdlzbQZT8YGhKavIwonzdiVKTDuxczuWVM4VwnMyBRaJJ0vCz0H8zbdig/exec";
+
+const OFFICES = ["ЦКК","Ломоносовская","А.Невского","Электронные Системы","Бит Смарт","Горьковская","Ушаковская","Бэк офис","Московская","Черная Речка","УЦ"];
+
+/* ================= УТИЛИТЫ ================= */
+const $ = id => document.getElementById(id);
+const view = $("view");
+const bar  = $("pbar");
+let S = { name:"", office:"", mod:null, step:0, quiz:null, qi:0, score:0, wrong:0, start:0, saved:false, sheetSent:false, lbFilter:"all", lbOffice:"all" };
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
+
+function getLeaders(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)) || []; }catch(e){ return []; } }
+function saveLeader(e){
+  const l = getLeaders();
+  const i = l.findIndex(x=>x.name.toLowerCase()===e.name.toLowerCase() && x.topic===e.topic);
+  const better = i>=0 && (e.pct>l[i].pct || (e.pct===l[i].pct && e.sec<l[i].sec));
+  if(i>=0 && better) l[i]=e; else if(i<0) l.push(e);
+  localStorage.setItem(LS_KEY, JSON.stringify(l));
+}
+function fmtTime(sec){ const m=Math.floor(sec/60), s=Math.round(sec%60); return (m>0? m+" мин ":"")+s+" сек"; }
+function pct(n){ return Math.max(0, Math.min(100, Math.round(n*100))); }
+function updateBar(cur,total){ bar.style.width = pct(cur/total)+"%"; }
+function render(){ const el = document.querySelector(".card"); el.style.animation="none"; void el.offsetWidth; el.style.animation=""; }
+
+const MODULES = [
+{
+  id:"peredacha", icon:"🤝", title:"Передача клиентов между офисами", tag:"Регламент Р-1/2020",
+  slides:[
+    { icon:"🎯", title:"С какой целью передают клиентов?",
+      body:`<p>Процесс передачи клиентов между офисами нужен, чтобы работать с клиентом <b>максимально результативно</b>: повысить конверсию, сумму продаж и отдачу от каждого клиента, автоматизировать все виды учёта (бухгалтерский, управленческий, CRM), минимизировать конфликты и время руководителя.</p>
+      <div class="alert blue">⚖️ <b>Главный принцип:</b> приоритет у того, кто <b>лучше работает с клиентом</b>. Работаем честно, с уважением друг к другу и в интересах Клиента.</div>` },
+    { icon:"👥", title:"Кто участники процесса?",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><h4>Закрепленный офис</h4><p>Офис, за которым в K7 закреплена карточка контрагента или одно и более направлений.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><h4>Претендующий офис</h4><p>Офис, который претендует на закрепление в K7 карточки клиента или направлений за собой.</p></div></div>
+        <div class="info-row red"><div class="num">3</div><div><h4>МПК СК ЦКП</h4><p>Менеджер по качеству Службы качества Центра Корпоративной Поддержки — обрабатывает запросы на передачу, поступающие на <b>klient@1cbit.ru</b>, и направляет рекомендацию.</p></div></div>
+      </div>` },
+    { icon:"📞", title:"Что такое результативное событие?",
+      body:`<p>Результативное событие — состоявшийся разговор или переписка с контактным лицом клиента (или маркетинговое мероприятие), отражённые в K7 во вкладках <b>«Событие. Архив»</b> или <b>«Маркетинг»</b> карточки.</p>
+      <div class="info-grid">
+        <div class="info-row green"><div class="num">✓</div><div><p class="ok">Результативно:</p><p>договорённость на встречу · отправленное КП / обсуждение цены · реализация · выставленный счёт · выход на ЛПР · приглашение на семинар.</p></div></div>
+        <div class="info-row red"><div class="num">✕</div><div><p class="bad">Нерезультативно:</p><p>«не берёт трубку» · «в отпуске» · «занято» · «позвоните через полгода» · «отложил решение» · запланированное, но не состоявшееся событие.</p></div></div>
+      </div>
+      <div class="alert gold">💡 «Позвоните через месяц» считается результативным только при наличии запланированного события — не дольше 20 рабочих дней и без просрочки более 7 рабочих дней, всего не более 2 месяцев.</div>` },
+    { icon:"🧩", title:"Проверь себя: результативные события",
+      body:`<p>Закрепим материал. Что из этого является <b>результативным</b> событием?</p>`,
+      checkpoint:{ q:"Какое событие считается результативным?", opts:["«Не берёт трубку»","«Отправленное коммерческое предложение, обсуждали цену»","«В отпуске»","«Позвоните через полгода»"], answer:1,
+        ok:"Верно! Отправленное КП и обсуждение цены — результат работы с клиентом, это результативное событие.",
+        bad:"Не совсем. «Не берёт трубку», «в отпуске», «позвоните через полгода» — это нерезультативные события. Результат — договорённость, КП, реализация, счёт, выход на ЛПР." } },
+    { icon:"⏱️", title:"Порядок и сроки передачи",
+      body:`<table class="mini">
+        <tr><th>Шаг</th><th>Кто</th><th>Срок</th></tr>
+        <tr><td><b>1</b></td><td>Претендующий офис формирует запрос через карточку клиента во вкладке <b>«Ответственные»</b>, проверив клиента на задвойки</td><td><b>8 часов</b> с момента выявления потребности</td></tr>
+        <tr><td><b>2</b></td><td>СК ЦКП проверяет запрос по форме, проверяет задвойки, определяет возможность передачи и направляет рекомендацию</td><td><b>2 часа</b> с момента поступления на klient@1cbit.ru</td></tr>
+        <tr><td><b>3</b></td><td>Закрепленный офис технически закрепляет направления за претендующим офисом либо отказывает с пояснением и скриншотом</td><td><b>2 часа</b> с момента поступления запроса</td></tr>
+      </table>
+      <div class="alert red">⚠️ При нахождении <b>задвоек</b> запрос формируется по всем выявленным задвойкам.</div>` },
+    { icon:"✅", title:"Проверь себя: как оформить запрос?",
+      body:`<p>Представим, что вы нашли клиента, с которым достигли договорённости. Как правильно начать процесс передачи?</p>`,
+      checkpoint:{ q:"Через что формируется запрос на передачу клиента?", opts:["Через письмо руководителю офиса","Через карточку клиента во вкладке «Ответственные»","По телефону в СК ЦКП","На личной встрече с РОФ"], answer:1,
+        ok:"Верно! Запрос формируется автоматически через карточку клиента во вкладке «Ответственные» и уходит на klient@1cbit.ru.",
+        bad:"Не совсем. Запрос формируется автоматически через карточку клиента во вкладке «Ответственные» — так он попадает на ящик klient@1cbit.ru." } },
+    { icon:"🗓️", title:"Сроки передачи: когда и на какой период?",
+      body:`<table class="mini">
+        <tr><th>Ситуация у закрепленного офиса</th><th>Срок передачи</th></tr>
+        <tr><td>Нет действующей подписки ИТС или нет результативного события/реализации за последние 2 месяца</td><td>Полностью/временно — <b>не менее 90 календарных дней</b>, либо бессрочно</td></tr>
+        <tr><td>Карточка пустая — нет ни событий, ни реализаций</td><td>Полностью, <b>бессрочно</b></td></tr>
+        <tr><td>Есть результативные события за последние 9 месяцев (запрос по всему клиенту)</td><td>Полностью временно — <b>не менее 90 дней</b>, либо офис вправе запросить конкретные направления</td></tr>
+        <tr><td>Есть события, но последнее — «Отказ клиента» без планов на 20 рабочих дней</td><td>Клиент передаётся в работу другому офису по запросу</td></tr>
+      </table>` },
+    { icon:"⏳", title:"2 рабочих дня на события по переданной карточке",
+      body:`<p>Если с момента заведения или передачи карточки (полностью или по направлению) у закреплённого офиса <b>не появилось результативных событий в течение 2 рабочих дней</b> — по запросу клиента карточка или направление передаётся претендующему офису.</p>
+      <div class="alert red">⚠️ У только что закрепившегося офиса есть <b>2 рабочих дня</b>, чтобы завести результативные события-документы по переданному клиенту. Не затягивайте — иначе карточка уйдёт другому офису.</div>`,
+      checkpoint:{ q:"Сколько рабочих дней есть у только что закрепившегося офиса для создания событий-документов?", opts:["1 рабочий день","2 рабочих дня","7 рабочих дней","14 рабочих дней"], answer:1,
+        ok:"Верно! У закрепившегося офиса есть 2 рабочих дня, чтобы завести результативные события, иначе карточка передаётся другому офису.",
+        bad:"Не совсем. В регламенте установлено 2 рабочих дня с момента заведения или передачи карточки — иначе карточка/направление передаётся претендующему офису." } },
+    { icon:"🔄", title:"Кто может передавать направления между офисами?",
+      body:`<p>Передавать направления между офисами может <b>только Служба качества (СК)</b>. Именно СК ЦКП проверяет запросы на соответствие регламенту, определяет возможность передачи и направляет рекомендацию заинтересованным сторонам.</p>
+      <div class="alert blue">💡 Самостоятельно «передоговаривать» направления между офисами нельзя — все передачи идут через СК (ящик <b>klient@1cbit.ru</b>).</div>`,
+      checkpoint:{ q:"Кто может передавать направления между офисами?", opts:["Любой менеджер офиса","Руководитель офиса-получателя","Только Служба качества (СК)","Бухгалтерия"], answer:2,
+        ok:"Верно! Направления между офисами передаёт только СК.",
+        bad:"Не совсем. Передавать направления между офисами может только Служба качества (СК)." } },
+    { icon:"⚔️", title:"Спорные ситуации и эскалация",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><h4>Спор внутри одного макрорегиона</h4><p>Окончательное решение принимает <b>РМР</b> (руководитель макрорегиона).</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><h4>Спор между разными макрорегионами</h4><p>Эскалация идёт выше. Если в регионе нет РОФ или РМР — действуют особые правила замены участников.</p></div></div>
+        <div class="info-row gold"><div class="num">3</div><div><h4>«Дежурный офис»</h4><p>До решения спора СК ЦКП назначает «Дежурный офис», руководствуясь интересами Клиента.</p></div></div>
+        <div class="info-row red"><div class="num">4</div><div><h4>Апелляция</h4><p>Апеллировать могут <b>только</b> МПК / ответственный за передачи / РОФ / РМР. Другим сотрудникам участвовать в спорах запрещено.</p></div></div>
+      </div>` },
+    { icon:"🚫", title:"Что запрещено?",
+      body:`<div class="info-grid">
+        <div class="info-row red"><div class="num">✕</div><div><h4>Контакты с клиентом во время спора</h4><p>С момента запроса и до решения <b>запрещено связываться с клиентом</b> — и закрепленному, и претендующему офису (кроме запланированных на этот же день событий в K7).</p></div></div>
+        <div class="info-row red"><div class="num">✕</div><div><h4>Требовать письмо от клиента</h4><p><b>Запрещается требовать с клиента письмо о переводе/сотрудничестве</b> с претендующим офисом. Все вопросы решаются с клиентом на уровне ЦКП.</p></div></div>
+        <div class="info-row red"><div class="num">✕</div><div><h4>Выносить споры на клиента</h4><p>Нельзя показывать клиенту внутренние споры и регламенты. Клиент всегда работает с Компанией, а не с отдельным офисом.</p></div></div>
+      </div>` },
+    { icon:"🪪", title:"Задвойки: как их находить и что делать?",
+      body:`<p>Задвойка — несколько карточек одного клиента. Перед запросом обязательно проверьте клиента на задвойки по:</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p><b>наименованию клиента</b> (в т.ч. без пробелов/дефисов, аббревиатуры ФГУП, ГК, МУП и т.п.)</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p><b>номеру телефона</b> и <b>адресу e-mail</b></p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p><b>ИНН</b></p></div></div>
+      </div>
+      <div class="alert green">✓ <b>Эталонная карточка</b> — та, что заведена <b>раньше</b>. Остальные объединяются с ней и удаляются, данные переносятся в эталонную. Для «схлопывания» карточек оформляется запрос на <b>zadvoika@1cbit.ru</b>.</div>
+      <div class="alert blue">⚡ Если несколько офисов завели карточки в один день — клиент закрепляется за тем, кто завёл карточку <b>раньше</b>. Если несколько офисов ведут клиента по одной тематике параллельно — тематика передаётся тому, кто <b>первым завёл событие</b>.</div>` },
+    { icon:"✅", title:"Проверь себя: задвойки",
+      body:`<p>Отличный темп! Финальная проверка перед тестом.</p>`,
+      checkpoint:{ q:"В K7 найдены две карточки одного клиента. Какая из них станет эталонной?", opts:["Та, что заполнена лучше","Та, что заведена раньше","Та, что заведена позже","Любая, на усмотрение офиса"], answer:1,
+        ok:"Верно! Эталонной становится карточка, заведённая раньше. Данные из задвоек переносятся в неё.",
+        bad:"Не совсем. Эталонной становится карточка, которая была заведена раньше. Остальные объединяются с ней и удаляются." } },
+    { icon:"🏁", title:"Обучение пройдено — теперь тест!",
+      body:`<p>Вы изучили ключевые моменты регламента Р-1/2020 «Передача клиентов между офисами»:</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Запрос формируется <b>через карточку клиента во вкладке «Ответственные»</b> в течение 8 часов.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>СК ЦКП и закрепленный офис отвечают в течение <b>2 часов</b>.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>Временная передача — <b>не менее 90 дней</b>, пустая карточка — <b>бессрочно</b>.</p></div></div>
+        <div class="info-row"><div class="num">4</div><div><p>Связь с клиентом во время спора <b>запрещена</b>; письмо от клиента требовать <b>нельзя</b>.</p></div></div>
+      </div>
+      <div class="alert gold">🎯 Впереди тест из <b>14 вопросов</b>. Отвечайте внимательно — результат попадёт в таблицу лидеров офиса!</div>` },
+  ],
+  quiz:[
+    { q:"В какой срок претендующий офис обязан сформировать запрос на передачу клиента с момента выявления потребности?",
+      opts:["В течение 2 часов","В течение 8 часов","В течение 24 часов","В течение 2 рабочих дней"], a:1,
+      exp:"Запрос формируется в течение 8 часов с момента выявления потребности клиента." },
+    { q:"Через что формируется запрос на передачу клиента?",
+      opts:["Через отдельное письмо руководителю офиса","Через карточку клиента во вкладке «Ответственные»","Через звонок в СК ЦКП","Через личную встречу с РОФ"], a:1,
+      exp:"Запрос формируется автоматически через карточку клиента во вкладке «Ответственные»." },
+    { q:"На какой адрес поступает запрос на передачу клиента?",
+      opts:["zadvoika@1cbit.ru","klient@1cbit.ru","support@1cbit.ru","info@1cbit.ru"], a:1,
+      exp:"Запросы на передачу клиентов обрабатываются на ящике klient@1cbit.ru. На zadvoika@1cbit.ru оформляется запрос на схлопывание задвоек." },
+    { q:"Что из перечисленного НЕ является результативным событием?",
+      opts:["Договорённость на встречу","Отправленное коммерческое предложение","Выставленный счёт","«Не берёт трубку»"], a:3,
+      exp:"«Не берёт трубку» — нерезультативное событие. Результативны договорённость, КП, реализация, счёт, выход на ЛПР." },
+    { q:"В течение какого времени СК ЦКП проверяет запрос и направляет рекомендацию сторонам?",
+      opts:["2 часа","8 часов","1 рабочий день","24 часа"], a:0,
+      exp:"СК ЦКП направляет рекомендацию в течение 2 часов с момента поступления запроса на klient@1cbit.ru." },
+    { q:"Какой минимальный срок временной передачи клиента между офисами?",
+      opts:["30 календарных дней","60 календарных дней","90 календарных дней","180 календарных дней"], a:2,
+      exp:"Временная передача — не менее 90 календарных дней, начиная со дня запроса." },
+    { q:"В каком случае клиент передаётся претендующему офису полностью и бессрочно?",
+      opts:["Если у закрепленного офиса есть результативные события за последние 2 месяца","Если карточка пустая — нет ни событий, ни реализаций","Если у клиента есть дебиторская задолженность","По любому желанию претендующего офиса"], a:1,
+      exp:"Если карточка пустая (нет событий и реализаций), клиент передаётся полностью и бессрочно." },
+    { q:"Кто принимает окончательное решение при спорной ситуации внутри одного макрорегиона?",
+      opts:["МПК СК ЦКП","РОФ закрепленного офиса","РМР","Дежурный офис"], a:2,
+      exp:"Если спор внутри одного макрорегиона, окончательное решение принимает РМР." },
+    { q:"Кому разрешено апеллировать по спорной ситуации?",
+      opts:["Любому сотруднику офиса","Только руководителю офиса","МПК / ответственному за передачи / РОФ / РМР","Только СК ЦКП"], a:2,
+      exp:"Апеллировать могут только МПК, ответственный за передачи, РОФ или РМР. Другим сотрудникам участвовать в спорах запрещено." },
+    { q:"Может ли закрепленный офис связываться с клиентом по запрашиваемой тематике с момента запроса и до решения?",
+      opts:["Да, в любой момент","Да, но только по телефону","Нет, это запрещено (кроме запланированных на этот же день событий в K7)","Да, с разрешения СК ЦКП"], a:2,
+      exp:"До принятия решения связь с клиентом по запрашиваемой тематике запрещена обоим офисам, кроме запланированных на этот же день событий в K7." },
+    { q:"Разрешено ли требовать от клиента письмо о переводе на претендующий офис?",
+      opts:["Да, это обязательное условие передачи","Нет, это запрещено","Только по запросу РМР","Да, если клиент сам предложил"], a:1,
+      exp:"Запрещается требовать с клиента письмо о переводе или сотрудничестве с претендующим офисом." },
+    { q:"По каким данным проверяется наличие задвоек в K7?",
+      opts:["По ИНН и КПП","По наименованию, телефону, e-mail и ИНН","По банковским реквизитам","По номеру договора"], a:1,
+      exp:"Задвойки проверяются по наименованию (в т.ч. аббревиатурам), телефону, e-mail и ИНН." },
+    { q:"Сколько рабочих дней есть у только что закрепившегося офиса для создания результативных событий-документов по переданному клиенту?",
+      opts:["1 рабочий день","2 рабочих дня","5 рабочих дней","90 календарных дней"], a:1,
+      exp:"Если в течение 2 рабочих дней после заведения или передачи карточки не появилось результативных событий, по запросу клиента карточка/направление передаётся претендующему офису." },
+    { q:"Кто может передавать направления между офисами?",
+      opts:["Любой сотрудник с доступом к K7","Только Служба качества (СК)","Руководитель офиса-получателя","Менеджер по продажам"], a:1,
+      exp:"Передавать направления между офисами может только Служба качества (СК)." },
+  ]
+},
+{
+  id:"zhaloby", icon:"📢", title:"Управление жалобами", tag:"Регламент Р-5/2023",
+  slides:[
+    { icon:"💬", title:"Что такое жалоба?",
+      body:`<p><b>Жалоба</b> — выражение контрагентом (Клиентом, сотрудником, соискателем и др.) недовольства работой Компании, сотрудников или программного обеспечения, которое содержит требование <b>немедленного исправления ситуации</b>. Может быть высказана письменно, по телефону, в онлайн-помощнике или лично при встрече.</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><h4>Внешняя жалоба</h4><p>Поступила от контрагента — клиента, потенциального клиента, соискателя, поставщика.</p></div></div>
+        <div class="info-row red"><div class="num">2</div><div><h4>Внутренняя жалоба</h4><p>Поступила или выявлена сотрудником Компании на продукт, процесс, вид деятельности, ситуацию.</p></div></div>
+      </div>
+      <div class="alert gold">💡 <b>Пожелание/замечание</b> — не содержит требования немедленного исправления (например, «хотелось бы, чтобы специалисты перезванивали быстрее»). Это не жалоба, но на лояльность клиента влияет.</div>` },
+    { icon:"🪜", title:"4 этапа разбора жалобы",
+      body:`<table class="mini">
+        <tr><th>Этап</th><th>Суть</th><th>Кто</th></tr>
+        <tr><td><b>1</b></td><td>Принятие жалобы</td><td>Все сотрудники</td></tr>
+        <tr><td><b>2</b></td><td>Регистрация жалобы</td><td>Сотрудник, принявший жалобу, или МПК офиса/МР</td></tr>
+        <tr><td><b>3</b></td><td>Обработка жалобы</td><td>Ответственный за разбор</td></tr>
+        <tr><td><b>4</b></td><td>Закрытие жалобы</td><td>Менеджер по качеству</td></tr>
+      </table>
+      <div class="alert blue">Цель каждого разбора — жалоба должна быть <b>урегулирована</b> и <b>разобрана по правилам Компании</b>.</div>` },
+    { icon:"🎧", title:"Этап 1. Принятие жалобы",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Соединить клиента с <b>менеджером по качеству</b> либо самостоятельно принять жалобу.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>Узнать обязательную информацию: <b>ИНН, контакты, суть проблемы</b>.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>Проинформировать клиента, что жалоба <b>принята и будет разобрана в ближайшее время</b>.</p></div></div>
+      </div>
+      <div class="alert red">⚠️ <b>Запрещено</b> просить контрагента перезвонить позже или перезвонить другому сотруднику. Передать информацию менеджеру по качеству нужно в течение <b>2 рабочих часов</b> после поступления жалобы.</div>
+      <div class="alert gold">📝 Сотрудник, принявший обращение, <b>отвечает за регистрацию жалобы в К7</b>.</div>` },
+    { icon:"📋", title:"Этап 2. Регистрация жалобы",
+      body:`<table class="mini">
+        <tr><th>Действие</th><th>Срок</th></tr>
+        <tr><td>Зарегистрировать жалобу клиента в БД <b>К7</b></td><td><b>2 рабочих часа</b> после поступления</td></tr>
+        <tr><td>Проинформировать руководителя сотрудника, РОФ и РМР о претензии (номер, суть, контакты)</td><td><b>2 рабочих часа</b></td></tr>
+        <tr><td>Сотрудник, на которого заведена жалоба, информирует своего руководителя о причинах и последнем взаимодействии с клиентом</td><td><b>1 рабочий день</b> после регистрации</td></tr>
+      </table>
+      <div class="alert blue">💡 <b>Исключение:</b> жалоба поступила на офис в другом городе — в течение 2 рабочих часов передайте информацию в службу качества ЦКП на <b>k@1cbit.ru</b>.</div>` },
+    { icon:"🔍", title:"Этап 3. Обработка жалобы",
+      body:`<table class="mini">
+        <tr><th>Действие</th><th>Срок</th></tr>
+        <tr><td>Определить проблему и разработать мероприятия по урегулированию</td><td><b>1 рабочий день</b></td></tr>
+        <tr><td>Связаться с клиентом для достижения договорённостей</td><td><b>1 рабочий день</b></td></tr>
+        <tr><td>Определить обоснованность жалобы и отразить информацию в К7 (вкладка «Обработка жалобы»)</td><td><b>2 рабочих дня</b></td></tr>
+        <tr><td>Отразить назначенные действия для исправления ситуации</td><td><b>2 рабочих дня</b></td></tr>
+        <tr><td>Проконтролировать выполнение работ у клиента</td><td><b>5 рабочих дней</b></td></tr>
+      </table>
+      <div class="alert gold">⚖️ Если жалоба не обоснована — клиенту всё равно должны быть предложены все возможные мероприятия для разрешения ситуации. Проверка обоснованности фиксируется во вкладке «Проверка» с указанием, кто и когда дал разъяснения.</div>
+      <div class="alert blue">⏳ Если сроки срываются (ждём партнёра, информацию от клиента) — свяжитесь с клиентом, внесите причину задержки и плановую дату решения.</div>` },
+    { icon:"🎓", title:"Проверь себя: как реагировать на жалобу?",
+      body:`<p>Клиент звонит и жалуется, что давно не решается его вопрос. Он просит перезвонить, «когда будет удобно». Что нужно сделать по регламенту?</p>`,
+      checkpoint:{ q:"Клиент позвонил с жалобой. Как поступить сотруднику?", opts:["Попросить перезвонить позже, когда будет удобно","Принять жалобу, узнать ИНН, контакты и суть, сообщить, что её разберут в ближайшее время, передать информацию менеджеру по качеству в течение 2 рабочих часов","Попросить позвонить другому сотруднику компании","Сказать, что жалобами не занимаемся"], answer:1,
+        ok:"Верно! Жалобу нужно принять, зафиксировать обязательную информацию, сообщить клиенту о принятии и передать данные менеджеру по качеству в течение 2 рабочих часов.",
+        bad:"Не совсем. Просить клиента перезвонить позже или другому сотруднику запрещено. Жалобу принимают сразу, фиксируют обязательные данные и в течение 2 рабочих часов передают менеджеру по качеству." } },
+    { icon:"✅", title:"Этап 4. Закрытие жалобы",
+      body:`<table class="mini">
+        <tr><th>Действие</th><th>Срок</th></tr>
+        <tr><td>Провести мониторинг удовлетворённости клиента итогами разбора</td><td><b>1 рабочий день</b> после выполнения мероприятий</td></tr>
+        <tr><td>Закрыть жалобу, поступившую через сайт Компании</td><td><b>5 рабочих дней</b></td></tr>
+        <tr><td>Закрыть жалобу, поступившую напрямую в офис</td><td><b>7 рабочих дней</b></td></tr>
+      </table>
+      <div class="alert blue">📊 Оценка удовлетворённости клиента — по 5-балльной шкале от «2» до «5». Если клиент настроен крайне негативно и не идёт на контакт — жалоба закрывается с оценкой «2».</div>
+      <div class="alert gold">🔁 Не закрывайте жалобу просто так: если клиент не удовлетворён результатом и его мнение обосновано — работы по устранению оставшихся проблем продолжаются.</div>` },
+    { icon:"🧰", title:"Корректирующие действия",
+      body:`<div class="info-grid">
+        <div class="info-row green"><div class="num">1</div><div><h4>Коррекция</h4><p>Действие, направленное на устранение <b>самого несоответствия</b> прямо сейчас.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><h4>Корректирующие действия (КД)</h4><p>Действия по устранению <b>причин</b> несоответствия, чтобы оно <b>не повторилось</b> в будущем.</p></div></div>
+      </div>
+      <p>Менеджер по качеству анализирует жалобы на предмет нарушения бизнес-процессов. Если выявлена <b>системная проблема</b> (жалоба может повториться) — регистрируются корректирующие действия на вкладке <b>«Корректирующие действия»</b>. Если проблема разовая — процедуру КД можно не запускать.</p>
+      <div class="alert red">⚠️ Нарушение сроков разбора жалоб отслеживает СК ЦКП: сначала рассылка/звонок руководителям, при игнорировании — эскалация до Руководителя Компании.</div>` },
+    { icon:"🏁", title:"Обучение пройдено — теперь тест!",
+      body:`<p>Запомните главное из регламента Р-5/2023 «Управление жалобами»:</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Жалоба — это требование <b>немедленного исправления ситуации</b>.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>Принять и зарегистрировать жалобу в К7 — в течение <b>2 рабочих часов</b>.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>Нельзя просить клиента перезвонить позже или другому сотруднику.</p></div></div>
+        <div class="info-row"><div class="num">4</div><div><p>Закрытие: <b>5 рабочих дней</b> — с сайта, <b>7 рабочих дней</b> — напрямую в офис.</p></div></div>
+      </div>
+      <div class="alert gold">🎯 Впереди тест из <b>10 вопросов</b>. Удачи!</div>` },
+  ],
+  quiz:[
+    { q:"Что такое жалоба по регламенту Р-5/2023?",
+      opts:["Любое пожелание клиента","Выражение недовольства работой компании, содержащее требование немедленного исправления ситуации","Претензия, оформленная только в письменном виде","Обращение клиента через сайт"], a:1,
+      exp:"Жалоба — выражение недовольства, которое содержит требование немедленного исправления сложившейся ситуации (письменно, по телефону, онлайн или лично)." },
+    { q:"Какие виды жалоб существуют?",
+      opts:["Письменные и устные","Внешние и внутренние","Платные и бесплатные","Горячие и холодные"], a:1,
+      exp:"Внешняя жалоба поступает от контрагента, внутренняя — поступила или выявлена сотрудником компании." },
+    { q:"Кто ответственен за регистрацию жалобы в БД К7?",
+      opts:["Только менеджер по качеству","Сотрудник, принявший обращение от клиента","Руководитель офиса","Служба качества ЦКП"], a:1,
+      exp:"Сотрудник компании, принявший обращение от клиента, является ответственным за регистрацию жалобы в К7." },
+    { q:"В течение какого времени жалоба должна быть зарегистрирована в К7?",
+      opts:["В течение 2 рабочих часов","В течение 1 рабочего дня","В течение 5 рабочих дней","В течение 2 рабочих дней"], a:0,
+      exp:"Жалоба регистрируется в К7 в течение 2 рабочих часов после поступления." },
+    { q:"Разрешено ли просить клиента перезвонить позже или другому сотруднику?",
+      opts:["Да, если сотрудник занят","Да, но только в конце дня","Нет, это запрещено","Да, с разрешения руководителя"], a:2,
+      exp:"Не допускается просить контрагента перезвонить позже или перезвонить другому сотруднику. Жалоба принимается сразу." },
+    { q:"Жалоба поступила на офис, находящийся в другом городе. Что делать?",
+      opts:["Ничего, это не наша жалоба","Передать информацию в службу качества ЦКП на k@1cbit.ru в течение 2 рабочих часов","Закрыть жалобу с оценкой «5»","Отправить клиента в другой офис"], a:1,
+      exp:"Если жалоба поступила на офис в другом городе, информация в течение 2 рабочих часов передаётся в СК ЦКП на k@1cbit.ru." },
+    { q:"В какие сроки закрывается жалоба, поступившая через сайт Компании?",
+      opts:["В течение 2 рабочих часов","В течение 1 рабочего дня","В течение 5 рабочих дней","В течение 7 рабочих дней"], a:2,
+      exp:"Жалоба с сайта Компании закрывается в течение 5 рабочих дней, напрямую в офис — в течение 7 рабочих дней." },
+    { q:"По какой шкале оценивается удовлетворённость клиента итогами разбора жалобы?",
+      opts:["По 5-балльной шкале от «2» до «5»","По 10-балльной шкале","По 3-балльной шкале","Только «да» или «нет»"], a:0,
+      exp:"Оценка проводится по 5-балльной шкале от «2» до «5». Крайне негативный клиент — оценка «2»." },
+    { q:"Что такое корректирующие действия?",
+      opts:["Действия по устранению самого несоответствия","Действия по устранению причин несоответствия, чтобы оно не повторилось","Извинения перед клиентом","Отмена платёжных документов"], a:1,
+      exp:"Коррекция устраняет само несоответствие, а корректирующие действия — его причины, чтобы проблема не повторилась." },
+    { q:"Жалоба оказалась необоснованной. Что нужно сделать?",
+      opts:["Закрыть её сразу без разговора с клиентом","Предложить клиенту все возможные мероприятия для разрешения ситуации","Сообщить клиенту, что он не прав","Передать жалобу в суд"], a:1,
+      exp:"Даже при необоснованной жалобе клиенту должны быть предложены все возможные мероприятия для разрешения сложившейся ситуации." },
+  ]
+},
+
+{
+  id:"vozvraty", icon:"💸", title:"Возврат денежных средств", tag:"Регламент Р-5/2024/4 + СВД",
+  slides:[
+    { icon:"🎯", title:"Зачем нужен регламент по возвратам?",
+      body:`<p>Регламент устанавливает <b>единые требования к оформлению и осуществлению возврата денежных средств</b> покупателю. Его цели:</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p><b>Подконтрольность</b> процесса возврата денежных средств.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p><b>Минимизировать</b> количество нетехнических возвратов.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p><b>Сократить сроки</b> согласования ответственными сотрудниками.</p></div></div>
+      </div>
+      <div class="alert red">⚠️ <b>Программные продукты возврату не подлежат</b> (Закон РФ от 07.02.1992 № 2300-I «О защите прав потребителей», постановление Правительства РФ № 55).</div>` },
+    { icon:"🔀", title:"Технический или нетехнический возврат?",
+      body:`<div class="info-grid">
+        <div class="info-row green"><div class="num">1</div><div><h4>Технический возврат</h4><p>Возврат по причине <b>ликвидации юридического лица</b> или <b>ошибки при переводе денежных средств</b> (клиент перепутал сумму или счета).</p></div></div>
+        <div class="info-row red"><div class="num">2</div><div><h4>Нетехнический возврат</h4><p>Возврат по причине <b>неудовлетворённости клиента</b> услугами/продуктами или виновных действий сотрудников. По нему <b>обязательно оформляется «Жалоба» в К7</b>.</p></div></div>
+      </div>
+      <div class="alert gold">💡 Рядом с полем типа возврата в СВД есть подсказка. Корректность заполнения проверяется службой качества офиса и ЦКП. По всем нетехническим возвратам автоматически фиксируется жалоба — разбор не тормозит возврат денег клиенту.</div>` },
+    { icon:"⏱️", title:"Сроки возврата денежных средств",
+      body:`<table class="mini">
+        <tr><th>Способ оплаты</th><th>Максимальный срок</th><th>Рекомендуемый срок</th></tr>
+        <tr><td><b>Безналичный расчёт</b></td><td>не более <b>14 рабочих дней</b></td><td>технический — до 3 раб. дней, нетехнический — до 7 раб. дней</td></tr>
+        <tr><td><b>Наличный расчёт</b></td><td>не более <b>14 рабочих дней</b></td><td>технический — до 1 раб. дня, нетехнический — до 7 раб. дней</td></tr>
+      </table>
+      <div class="alert blue">💡 Срок считается с момента получения письма о возврате ДС от клиента. Если клиент оплатил по безналу — и возврат осуществляется только по безналу.</div>
+      <div class="alert gold">🖥️ Возврат по торговому оборудованию — в течение 7 рабочих дней с момента поставки (несоответствие, ненадлежащее качество, некомплектность).</div>` },
+    { icon:"🧩", title:"Проверь себя: технический возврат?",
+      body:`<p>Разберём пример. Клиент оплатил счёт дважды из-за технического сбоя и просит вернуть ошибочную сумму. Какой это возврат?</p>`,
+      checkpoint:{ q:"Клиент по ошибке перевёл денежные средства не на тот счёт. Какой это тип возврата?", opts:["Технический","Нетехнический","Такого случая нет в регламенте","Это жалоба, а не возврат"], answer:0,
+        ok:"Верно! Ошибка при переводе денежных средств — это технический возврат.",
+        bad:"Не совсем. Ошибка клиента при переводе денежных средств относится к техническим возвратам. Нетехнический — когда клиент не удовлетворён услугами или виновны наши сотрудники." } },
+    { icon:"📄", title:"Новый формат: документ «Согласование на возврат ДС» (СВД)",
+      body:`<p>Все возвраты денежных средств клиентам оформляются <b>через К7</b>. Путь: <b>Документы – Финансы – Согласование на возврат денежных средств (СВД)</b>.</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>СВД можно создать также из <b>карточки контрагента</b> (меню «Перейти»), из <b>жалобы</b> (кнопка «Создать на основании»), из <b>платёжного поручения</b> («Ввести на основании»).</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>Создать СВД может <b>любой сотрудник</b>, ответственным можно назначить другого сотрудника.</p></div></div>
+        <div class="info-row green"><div class="num">3</div><div><p>Согласование всеми ответственными идёт <b>параллельно</b>, ответственные взаимозаменяемы. Если возврат задерживается на этапе — <b>менеджер по качеству оповещается</b>, возврат не зависает.</p></div></div>
+      </div>
+      <div class="alert blue">💡 Сам процесс не меняется — меняется только формат. Этапы остаются прежними!</div>` },
+    { icon:"🛠️", title:"Как работать с документом СВД?",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Создайте новый документ СВД (кнопка <b>«Создать»</b>).</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>Если клиент не прислал заявление — создайте шаблон через меню <b>«Дополнительно» – «Создать шаблон Заявления на возврат ДС»</b> и отправьте клиенту. Документ можно ЗАПИСАТЬ и вернуться позже (статус «Регистрация»).</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>Если заявление есть — прикрепите его через кнопку <b>«Вложение»</b> и заполните остальные поля.</p></div></div>
+        <div class="info-row"><div class="num">4</div><div><p><b>Проведите документ</b> — статус изменится на «Согласование», ответственные получат уведомления.</p></div></div>
+        <div class="info-row gold"><div class="num">5</div><div><p>После того, как все ответственные согласуют документ, он <b>автоматически уйдёт в оплату</b>.</p></div></div>
+      </div>` },
+    { icon:"📩", title:"Заявление от клиента — что проверить?",
+      body:`<div class="info-grid">
+        <div class="info-row green"><div class="num">✓</div><div><p>В заявлении указано <b>наше юрлицо</b>, на которое оформляется возврат.</p></div></div>
+        <div class="info-row green"><div class="num">✓</div><div><p>Заявление оформлено от юрлица, которое <b>произвело нам оплату</b> — возвращаем только тому, кто нам оплатил.</p></div></div>
+        <div class="info-row green"><div class="num">✓</div><div><p>Корректно отражена <b>сумма возврата</b>, указаны полные реквизиты клиента.</p></div></div>
+        <div class="info-row green"><div class="num">✓</div><div><p>На заявлении стоят <b>подпись и печать</b> клиента.</p></div></div>
+      </div>
+      <div class="alert red">⚠️ <b>Без прикрепления скана подписанного заявления провести СВД на согласование нельзя!</b> Реквизиты из заявления должны совпадать с реквизитами в карте клиента.</div>` },
+    { icon:"✍️", title:"Поля СВД: тип возврата, причина, сумма, описание",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><h4>Тип возврата</h4><p>Технический или нетехнический — рядом с полем есть подсказка.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><h4>Причина возврата</h4><p>Выберите из справочника наиболее подходящую. Корректность проверяет служба качества.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><h4>Документ-основание и сумма</h4><p>Выберите платёжное поручение, на основании которого идёт возврат. Скорректируйте сумму, если возврат частичный.</p></div></div>
+        <div class="info-row red"><div class="num">4</div><div><h4>Описание ситуации</h4><p>Отвечаем на вопросы: причина отказа/возврата, корректирующие действия, что предложено клиенту, дальнейшая работа с клиентом. При необходимости — с помощью руководителя и службы качества.</p></div></div>
+      </div>
+      <div class="alert gold">⚡ При проведении СВД происходит <b>автоматическая проверка наличия переплаты</b> в карте контрагента: если переплаты нет — документ нельзя провести.</div>` },
+    { icon:"💼", title:"Возвраты на сумму более 50 000 рублей",
+      body:`<div class="alert red">⚠️ Возвраты свыше <b>50 000 рублей</b> должны быть в обязательном порядке согласованы с <b>РМР</b> и <b>Руководителем Компании</b> (согласовывает СК ДРКС ЦКП).</div>
+      <div class="alert gold">📝 При оформлении возвратов более 50 000 рублей в жалобу в К7 должен быть добавлен <b>Руководитель функциональной дирекции</b> (при наличии).</div>
+      <div class="alert blue">📄 Нетехнические возвраты на сумму более 50 000 рублей проходят согласование Антона Долгова и должны быть оформлены максимально корректно (в т.ч. объяснительное письмо с примерами).</div>` },
+    { icon:"💰", title:"Возврат наличных: какие документы нужны?",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><h4>Для юридического лица</h4><p>Оригинал заявления на возврат с подписью и печатью · Доверенность на получение денежных средств · Приходный кассовый ордер + чек.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><h4>Для физического лица</h4><p>Оригинал заявления на возврат (можно заполнить в офисе) · Паспорт (копия) · Приходный кассовый ордер + чек.</p></div></div>
+      </div>
+      <div class="alert green">✅ Возврат по торговому оборудованию в течение 7 рабочих дней с момента поставки, если: заказанное оборудование отличается от поставленного, товар ненадлежащего качества (п. 2 ст. 475 ГК РФ), обнаружена некомплектность. Для юридических лиц Закон «О защите прав потребителей» не действует.</div>
+      <div class="alert blue">⚖️ При несогласии клиента с отказом в возврате — передайте информацию руководителю, менеджеру по качеству офиса и юридической службе для официального ответа.</div>` },
+    { icon:"🏁", title:"Обучение пройдено — теперь тест!",
+      body:`<p>Ключевые моменты регламента Р-5/2024/4 и работы с СВД:</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Возврат оформляется через документ <b>«Согласование на возврат ДС» (СВД)</b> в К7.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>Срок возврата — <b>не более 14 рабочих дней</b>; нетехнический рекомендуется до 7 рабочих дней.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>По нетехническим возвратам <b>обязательно</b> оформляется жалоба в К7.</p></div></div>
+        <div class="info-row"><div class="num">4</div><div><p>Возвраты свыше <b>50 000 ₽</b> согласуются с РМР и Руководителем Компании.</p></div></div>
+      </div>
+      <div class="alert gold">🎯 Впереди тест из <b>12 вопросов</b>. Вперёд!</div>` },
+  ],
+  quiz:[
+    { q:"Что относится к техническому возврату?",
+      opts:["Клиент недоволен качеством услуг","Ликвидация юридического лица или ошибка при переводе денежных средств","Сотрудник допустил ошибку в счёте","Клиент передумал покупать"], a:1,
+      exp:"Технический возврат — ликвидация юрлица или ошибка при переводе ДС (переплата, оплата не на тот счёт)." },
+    { q:"По каким возвратам обязательно оформляется «Жалоба» в К7?",
+      opts:["По техническим","По нетехническим","По всем возвратам","Ни по каким"], a:1,
+      exp:"По нетехническим возвратам (неудовлетворённость клиента, виновные действия сотрудников) жалоба оформляется обязательно." },
+    { q:"Каков максимальный срок возврата денежных средств по безналичному расчёту?",
+      opts:["3 рабочих дня","7 рабочих дней","14 рабочих дней","30 календарных дней"], a:2,
+      exp:"Срок возврата по безналу не может превышать 14 рабочих дней с момента получения письма о возврате от клиента." },
+    { q:"Какой рекомендованный срок нетехнического возврата?",
+      opts:["До 1 рабочего дня","До 3 рабочих дней","До 7 рабочих дней","До 14 рабочих дней"], a:2,
+      exp:"Рекомендуемый срок нетехнического возврата — до 7 рабочих дней (технического — до 3)." },
+    { q:"Где оформляется возврат денежных средств клиентам?",
+      opts:["Через письмо в бухгалтерию","Через документ «Согласование на возврат ДС» (СВД) в К7","Через устную договорённость с клиентом","Через заявку руководителю офиса"], a:1,
+      exp:"Все возвраты оформляются через СВД: Документы – Финансы – Согласование на возврат денежных средств." },
+    { q:"Можно ли провести СВД без скана подписанного заявления клиента?",
+      opts:["Да, если сумма небольшая","Да, если клиент попросил","Нет, без прикрепления скана подписанного заявления провести СВД нельзя","Да, но только с разрешения РОФ"], a:2,
+      exp:"Без прикрепления скана подписанного заявления клиента провести СВД на согласование нельзя." },
+    { q:"Что происходит после того, как все ответственные согласовали СВД?",
+      opts:["Документ ждёт подписи руководителя компании","Возврат автоматически уходит в оплату","Нужно заново создать документ","Документ отправляется клиенту на подпись"], a:1,
+      exp:"После согласования всеми ответственными документ автоматически уходит в оплату." },
+    { q:"Что проверяется автоматически при проведении СВД?",
+      opts:["Наличие действующего договора","Наличие переплаты в карте контрагента","Наличие жалобы в К7","Наличие доверенности от клиента"], a:1,
+      exp:"Автоматически проверяется наличие переплаты в карте контрагента. Без переплаты провести документ нельзя." },
+    { q:"С кем обязательно согласуются возвраты на сумму более 50 000 рублей?",
+      opts:["С менеджером по качеству офиса","С РМР и Руководителем Компании","С руководителем макрорегиона и бухгалтерией","С юридической службой"], a:1,
+      exp:"Возвраты свыше 50 000 рублей согласуются с РМР и Руководителем Компании (через СК ДРКС ЦКП)." },
+    { q:"Подлежат ли программные продукты возврату?",
+      opts:["Да, в течение 14 дней","Да, в течение 7 дней","Нет, программные продукты возврату не подлежат","Да, при наличии чека"], a:2,
+      exp:"Программные продукты возврату не подлежат (Закон «О защите прав потребителей», постановление Правительства РФ № 55)." },
+    { q:"Клиент оплатил по безналичному расчёту. Как можно вернуть ему деньги?",
+      opts:["Наличными в офисе","Только по безналичному расчёту","На карту сотрудника","Любым способом по желанию клиента"], a:1,
+      exp:"Если клиент оплатил по безналу — возврат осуществляется только по безналичному расчёту." },
+    { q:"Что из перечисленного относится к описанию ситуации в СВД?",
+      opts:["Только сумма возврата","Причина отказа/возврата, корректирующие действия, что предложено клиенту, дальнейшая работа с клиентом","Только реквизиты клиента","Только номер счёта"], a:1,
+      exp:"В описании ситуации отражаются: причина, корректирующие действия, что было предложено клиенту и как продолжится работа с ним." },
+  ]
+},
+{
+  id:"prelidy", icon:"🧲", title:"Работа с преЛИДами", tag:"Регламент Р-14/2020",
+  slides:[
+    { icon:"📖", title:"Что такое ПреЛИД?",
+      body:`<p><b>ПреЛИД</b> — документ в Базе Данных, отражающий информацию об интересе клиента, оставленную в форме обратной связи на сайтах компании или отправленную на почту офиса, а также инструмент передачи запросов клиентов внутри компании.</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><h4>Регламент</h4><p>Работа с преЛИДами регламентируется документом <b>Регламент № Р-14/2020</b> (размещён в Confluence компании).</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><h4>Источники преЛИДов</h4><p>Сайт, КАТС, почты офиса, передача внутри офиса, передача с личного кабинета (ЛК).</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><h4>Где найти</h4><p><b>К7 – Документы – CRM – преЛИДы</b>.</p></div></div>
+      </div>`,
+      checkpoint:{ q:"Что такое ПреЛИД?", opts:["Счёт на оплату, сформированный в Базе Данных после передачи запроса клиента в работу","Документ в Базе Данных, отражающий информацию об интересе клиента, оставленную в форме обратной связи на сайтах компании или отправленную на почту офиса, а также инструмент передачи запросов клиентов внутри компании","Готовая сделка с клиентом, которая уже прошла все этапы согласования и подписания договора","Контракт с партнёром компании, зарегистрированный в системе после заключения соглашения"], answer:1,
+        ok:"Верно! ПреЛИД — документ в БД об интересе клиента из формы на сайте или почты офиса и инструмент передачи запросов внутри компании.",
+        bad:"Не совсем. ПреЛИД — документ в Базе Данных, отражающий интерес клиента из формы обратной связи на сайтах компании или почты офиса, а также инструмент передачи запросов клиентов внутри компании." } },
+    { icon:"🖥️", title:"ПреЛИД. Внешний вид и подсветка цветом",
+      body:`<p>Путь: <b>К7 – Документы – CRM – преЛИДы</b>. Строки подсвечиваются цветом в зависимости от состояния документа:</p>
+      <div class="info-grid">
+        <div class="info-row red"><div class="num">1</div><div><h4>Красный</h4><p>Просроченные преЛИДы.</p></div></div>
+        <div class="info-row green"><div class="num">2</div><div><h4>Зелёный</h4><p>ПреЛИДы, которые закрыты (отработаны).</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><h4>Белый</h4><p>ПреЛИДы в статусе «Создан».</p></div></div>
+        <div class="info-row gold"><div class="num">4</div><div><h4>Оранжевый</h4><p>Временный статус «В работе».</p></div></div>
+      </div>`,
+      checkpoint:{ q:"Каким цветом подсвечиваются просроченные преЛИДы?", opts:["Зелёным","Белым","Красным","Оранжевым"], answer:2,
+        ok:"Верно! Просроченные преЛИДы подсвечиваются красным.",
+        bad:"Не совсем. Просроченные преЛИДы подсвечиваются красным. Зелёным — закрытые, белым — «Создан», оранжевым — временный статус «В работе»." } },
+    { icon:"📊", title:"Почему важны преЛИДы: целевые показатели",
+      body:`<table class="mini">
+        <tr><th>Показатель</th><th>Целевое значение</th><th>Что это значит</th></tr>
+        <tr><td><b>Конверсия из ПреЛИДа в оплату</b></td><td><b>30%</b></td><td>Целевой показатель, за который отвечают РОФ</td></tr>
+        <tr><td><b>Конверсия из ПреЛИДа в ЛИД</b></td><td><b>75%</b></td><td>Доля всех преЛИДов, закрытых входящим контактом</td></tr>
+        <tr><td><b>Конверсия из ЛИДа в оплату</b></td><td><b>35%</b></td><td>Доля оплат от преЛИДов, закрытых вх. контактом</td></tr>
+      </table>
+      <div class="alert red">⚠️ <b>Почему это важно:</b> мы платим за входящие преЛИДы, даже если они созданы по нашим действующим клиентам или некорректно отработаны. Если своевременно не отработать запрос — клиент уходит в другую компанию.</div>
+      <div class="alert gold">🔄 <b>Некорректная работа с текущей базой:</b> много регулярных клиентов с входящим запросом = отсутствие регулярной работы с клиентом; много исходящих событий = не налажен контакт менеджера с клиентом; отсутствие событий = другие регионы забирают наших клиентов, мы теряем клиентскую базу.</div>`,
+      checkpoint:{ q:"Какая целевая конверсия из ПреЛИДа в ЛИД?", opts:["30%","35%","75%","50%"], answer:2,
+        ok:"Верно! Целевая конверсия из ПреЛИДа в ЛИД — 75% (доля преЛИДов, закрытых вх. контактом).",
+        bad:"Не совсем. Конверсия из ПреЛИДа в ЛИД — 75%, из ПреЛИДа в оплату — 30%, из ЛИДа в оплату — 35%." } },
+    { icon:"⏱️", title:"Регламент. Сроки",
+      body:`<table class="mini">
+        <tr><th>Действие</th><th>Срок</th></tr>
+        <tr><td>Время реагирования на преЛИД (первый звонок или письмо клиенту)</td><td><b>10 минут</b></td></tr>
+        <tr><td>Срок закрытия преЛИДа после завершения разговора / ответа клиента по почте</td><td><b>2 рабочих часа</b></td></tr>
+        <tr><td>Срок закрытия преЛИДа, если клиент не отвечает</td><td><b>не более 3 рабочих дней</b></td></tr>
+        <tr><td>Срок передачи преЛИДа в другой офис</td><td><b>10 минут</b></td></tr>
+      </table>`,
+      checkpoint:{ q:"Какое время реагирования на преЛИД (первый звонок или письмо клиенту)?", opts:["30 минут","10 минут","1 час","2 рабочих часа"], answer:1,
+        ok:"Верно! Первый звонок или письмо клиенту — в течение 10 минут.",
+        bad:"Не совсем. Время реагирования на преЛИД — 10 минут. 2 рабочих часа — это срок закрытия преЛИДа после ответа клиента." } },
+    { icon:"📌", title:"Статусы преЛИДа и контроль роботом",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Перевести в статус <b>«Завершен»</b> или <b>«Отказ»</b> сразу по итогу общения с клиентом, но не позднее <b>2 рабочих часов</b>.</p></div></div>
+        <div class="info-row red"><div class="num">2</div><div><p>Если не получилось связаться (по 3 звонка 3 дня / по 1 письму 3 дня), преЛИД закрывается статусом <b>«Отказ.Неверные контакты клиента»</b>.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>Если запрос клиента не связан с направлениями деятельности компании или клиент говорит, что не оставлял заявку — статус <b>«Отказ.Ошибочный запрос клиента»</b>.</p></div></div>
+      </div>
+      <div class="alert red">🤖 <b>Контроль робота:</b> если за 10 минут статус преЛИДа не изменился, «Администратору прелидов» приходит сообщение от ящика robot о просрочке. Администратор обязан принять меры для срочной отработки интереса клиента и предотвращения таких просрочек в будущем.</div>`,
+      checkpoint:{ q:"Какой статус получает преЛИД, если не получилось связаться с клиентом по всем каналам?", opts:["«Завершен» — после успешного общения и согласия клиента","«Отказ» — при отсутствии заинтересованности клиента","«Отказ.Неверные контакты клиента» — не связались по 3 звонкам 3 дня / по 1 письму 3 дня","«В работе» — временный статус"], answer:2,
+        ok:"Верно! Если не удалось связаться, преЛИД закрывается статусом «Отказ.Неверные контакты клиента».",
+        bad:"Не совсем. При отсутствии контакта (3 звонка 3 дня / 1 письмо 3 дня) устанавливается статус «Отказ.Неверные контакты клиента»." } },
+    { icon:"📞", title:"Действия Ответственного: телефон и e-mail / только телефон",
+      body:`<table class="mini">
+        <tr><th>День</th><th>Действия</th></tr>
+        <tr><td><b>День 1</b></td><td>Позвонить в течение <b>10 минут</b> с городского номера. При недозвоне — перезвонить через 30 минут с мобильного на мобильный. При недозвоне — через 1–2 часа ещё раз набрать с мобильного. Сразу после последнего звонка — отправить <b>СМС</b> по форме из регламента. Нет ответа до конца рабочего дня — переходим к Дню 2–3.</td></tr>
+        <tr><td><b>День 2 и День 3</b></td><td>Продолжить попытки дозвониться — <b>минимум 3 раза в разное время</b>, отправить СМС. Дополнительно: связаться с клиентом через мессенджеры, поискать в интернете e-mail/номер клиента и проанализировать полученную информацию.</td></tr>
+      </table>
+      <div class="alert red">⛔ <b>Если связаться не удалось</b> (нет ответа на звонки, СМС, письмо, нет обратной связи в мессенджерах) — спустя 3 рабочих дня преЛИД закрывается статусом <b>«Отказ.Неверные контакты клиента»</b>.</div>
+      <div class="alert gold">📝 <b>Вносите всю информацию</b> по результатам общения и периодичности попыток связаться (отправленных писем, сообщений) в К7 в поле «Сообщение» преЛИДа по схеме: <b>дата, время, способ общения, результат общения</b>.</div>` },
+    { icon:"🔍", title:"Нюансы, которые важно учитывать",
+      body:`<div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>Если клиент текущий (например, по направлению 1С), но обратился с запросом по <b>новому направлению</b>, по которому ранее не работали (например, ИТС) — закрываем такой преЛИД <b>входящим контактом</b>.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p><b>Направление и источник рекламы</b> в преЛИДе должны совпадать с направлением и источником во входящем контакте.</p></div></div>
+        <div class="info-row red"><div class="num">3</div><div><p>Если вы выставляете клиенту счета и реализации, но <b>не ведёте события</b> в карточке клиента — это не учитывается при закрытии преЛИДа. Действует правило: <b>«Не было событий 60+ дней = закрытие преЛИДа вх. контактом»</b>.</p></div></div>
+        <div class="info-row gold"><div class="num">4</div><div><p>Внимательно выбирайте ответственных за преЛИД / вх.контакт / исх.событие — часто менеджеры назначают не себя, а коллег, из-за чего связь с клиентом теряется.</p></div></div>
+      </div>
+      <div class="alert blue">💡 <b>Каким событием закрывать:</b> «Входящим контактом» — при новом клиенте / новом направлении; «Исходящим событием» — если есть результативные события по направлению за 60 дней.</div>`,
+      checkpoint:{ q:"Клиент текущий (направление 1С), но обратился с запросом по новому направлению (ИТС). Что делать?", opts:["Создать новый преЛИД для нового направления, чтобы разделить историю обращений","Закрыть преЛИД входящим контактом, так как клиент текущий, но запрос по новому направлению","Передать в другой офис, чтобы там создали новый преЛИД","Отказать клиенту, так как направление не относится к компетенции компании"], answer:1,
+        ok:"Верно! Текущий клиент с запросом по новому направлению закрывается входящим контактом.",
+        bad:"Не совсем. Текущий клиент, обращающийся с запросом по новому направлению, закрывается входящим контактом." } },
+    { icon:"📬", title:"Контакты Службы качества СПб",
+      body:`<table class="mini">
+        <tr><th>Контакт</th><th>Роль</th></tr>
+        <tr><td><b>qms-spb@1cbit.ru</b></td><td>Общая почта Службы качества СПб</td></tr>
+        <tr><td>Лариса Емельянова · LVEmelyanova@1cbit.ru</td><td>РСК</td></tr>
+        <tr><td>Руфия Рахматуллина · RGRakhmatullina@1cbit.ru</td><td>МПК СПб — Жалобы, Благодарности, Возвраты</td></tr>
+        <tr><td>Анна Тютина · AITutina@1cbit.ru</td><td>МПК СПб — Передачи, Рейтинги, Статусы, Кейсы, ВР</td></tr>
+        <tr><td>Евгения Грицай · EAGritsay@1cbit.ru</td><td>МПК СПб — <b>Прелиды, конверсия, проекты развития</b></td></tr>
+      </table>` },
+    { icon:"🏁", title:"Обучение пройдено — теперь тест!",
+      body:`<p>Ключевые моменты регламента Р-14/2020 «Работа с преЛИДами»:</p>
+      <div class="info-grid">
+        <div class="info-row"><div class="num">1</div><div><p>ПреЛИД — документ в БД об интересе клиента из формы на сайте или почты офиса, а также инструмент передачи запросов внутри компании.</p></div></div>
+        <div class="info-row"><div class="num">2</div><div><p>Реагирование — <b>10 минут</b>, закрытие после ответа клиента — <b>2 рабочих часа</b>, нет ответа — <b>не более 3 рабочих дней</b>.</p></div></div>
+        <div class="info-row"><div class="num">3</div><div><p>Целевая конверсия: ПреЛИД→ЛИД — <b>75%</b>, ПреЛИД→оплата — <b>30%</b>, ЛИД→оплата — <b>35%</b>.</p></div></div>
+        <div class="info-row"><div class="num">4</div><div><p>Не удалось связаться — статус <b>«Отказ.Неверные контакты клиента»</b>; вся информация по общению фиксируется в поле «Сообщение».</p></div></div>
+      </div>
+      <div class="alert gold">🎯 Впереди тест из <b>9 вопросов</b>. Удачи!</div>` },
+  ],
+  quiz:[
+    { q:"Какой максимальный срок закрытия преЛИДа после завершения разговора / получения ответа клиента по почте?",
+      opts:["10 минут","2 рабочих часа","3 рабочих дня","24 часа"], a:1,
+      exp:"10 минут — время реагирования, а 2 рабочих часа — срок закрытия преЛИДа после завершения разговора или ответа клиента по почте." },
+    { q:"Как часто и в какие сроки менеджер должен предпринимать попытки связаться с клиентом, если клиент не отвечает на звонки?",
+      opts:["1 раз в день в течение 3 рабочих дней","2 раза в день в течение 2 рабочих дней","3 раза в разное время 3 рабочих дня подряд","3 раза в течение 1 рабочего дня"], a:2,
+      exp:"Если клиент не отвечает, менеджер должен предпринимать попытки дозвониться минимум 3 раза в разное время в течение 3 рабочих дней." },
+    { q:"Какое правило заполнения источника рекламы действует для преЛИДа и входящего запроса?",
+      opts:["Источник рекламы заполняется только в преЛИДе","Источник рекламы должен совпадать и в преЛИДе, и во вх. контакте","Источник рекламы заполняется только во входящем контакте","Источник рекламы может отличаться"], a:1,
+      exp:"Источник рекламы должен совпадать и в преЛИДе, и во входящем контакте." },
+    { q:"Что обязан сделать ответственный перед установкой статуса «Отказ» по преЛИДу?",
+      opts:["Позвонить руководителю","Создать новую задачу","Указать в поле «Сообщение» обоснованные причины отказа","Отправить клиенту уведомление"], a:2,
+      exp:"Перед установкой статуса «Отказ» необходимо указать в поле «Сообщение» обоснованные причины отказа." },
+    { q:"Как правильно выбрать, каким событием нужно закрыть преЛИД?",
+      opts:["Всегда «Входящим контактом», независимо от типа клиента","Всегда «Исходящим событием» — это фиксирует активность менеджера","«Входящим контактом» при новом клиенте/новом направлении, «Исходящим событием» — если есть результативные события по направлению за 60 дней","Только «Входящим контактом» при любом запросе"], a:2,
+      exp:"Завершаем «Входящим контактом» при новом клиенте/новом направлении, «Исходящим событием» — если есть результативные события по направлению за 60 дней." },
+    { q:"Какое правило заполнения направления деятельности действует для преЛИДа и входящего запроса?",
+      opts:["Направление деятельности может отличаться","Направление в преЛИДе и входящем запросе должно совпадать с направлением запроса клиента","Направление деятельности не обязательно к заполнению","Направление деятельности заполняется автоматически"], a:1,
+      exp:"Направление деятельности в преЛИДе и входящем запросе должно совпадать с направлением запроса клиента." },
+    { q:"Как обеспечить корректную связку между преЛИДом, ЛИДом, счётом и оплатой?",
+      opts:["Создавать отдельные карточки для каждого документа, чтобы не перегружать основную карточку клиента","ПреЛИД должен быть привязан к входящему запросу (ЛИДу), все счета и оплаты оформляются из той же карточки, сохраняя непрерывность цепочки","Использовать разные карточки для сделок и оплат, чтобы разделить учёт","Связка не обязательна, главное — чтобы клиент был зафиксирован в системе"], a:1,
+      exp:"ПреЛИД должен быть привязан к входящему запросу (ЛИДу), все счета и оплаты оформляются из той же карточки — так сохраняется непрерывность цепочки." },
+    { q:"Что должен фиксировать сотрудник в поле «Сообщение» при работе с преЛИДом?",
+      opts:["Только результат звонка","Все этапы взаимодействия с клиентом: даты, способы связи, результат","Только контактные данные клиента","Только договорённости о встрече"], a:1,
+      exp:"Сотрудник должен фиксировать все этапы взаимодействия с клиентом: даты, способы связи, результат." },
+    { q:"В каком случае может быть установлен статус «Отказ.Ошибочный запрос клиента»?",
+      opts:["Если клиент не отвечает на звонки 3 дня","Если клиент отказался от услуг","Если запрос клиента не связан с направлениями деятельности компании или клиент говорит, что не оставлял заявку","Если у клиента нет бюджета"], a:2,
+      exp:"Статус «Отказ.Ошибочный запрос клиента» устанавливается, если запрос не связан с направлениями компании или клиент говорит, что не оставлял заявку. Нет ответа 3 дня — статус «Отказ.Неверные контакты клиента»." },
+  ]
+}
+];
+
+
+/* ================= ЭКРАНЫ ================= */
+
+function screenTopics(){
+  updateBar(0,1);
+  view.innerHTML = `
+    <div class="center">
+      <div style="font-size:52px">🎓</div>
+      <div class="big-title" style="margin-top:6px">Обучение Службы качества</div>
+      <p class="sub">Сначала выберите модуль обучения,<br>потом заполните имя и офис для таблицы лидеров</p>
+    </div>
+    <div class="topics">
+      ${MODULES.map((m,i)=>`
+        <button class="topic" data-t="${m.id}">
+          <span class="tic">${m.icon}</span>
+          <span>
+            <h3>${m.title}</h3>
+            <p>${m.slides.length} разделов · тест из ${m.quiz.length} вопросов · интерактивные проверки</p>
+            <span class="badge">${m.tag}</span>
+          </span>
+        </button>`).join("")}
+    </div>
+    <div class="nav" style="flex-direction:column">
+      <button class="btn btn-ghost" id="lbtop" style="justify-content:center">🏆 Таблица лидеров</button>
+    </div>`;
+  document.querySelectorAll(".topic").forEach(b=> b.onclick = ()=> screenStart(b.dataset.t));
+  $("lbtop").onclick = ()=>screenLeaders();
+  render();
+}
+
+function screenStart(id){
+  const m = MODULES.find(x=>x.id===id);
+  updateBar(0,1);
+  view.innerHTML = `
+    <div class="center">
+      <div style="font-size:44px">${m.icon}</div>
+      <div class="big-title" style="margin-top:6px">${m.title}</div>
+      <p class="sub">${m.tag} · ${m.slides.length} разделов · тест из ${m.quiz.length} вопросов</p>
+      <label style="text-align:left;display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:6px">Ваше имя (для таблицы лидеров)</label>
+      <input type="text" id="name" placeholder="Например, Иванова Мария" maxlength="40" autocomplete="off">
+      <label style="text-align:left;display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:6px">Ваш офис</label>
+      <select id="office">
+        <option value="">— выберите офис —</option>
+        ${OFFICES.map(o=>`<option value="${o}" ${S.office===o?"selected":""}>${o}</option>`).join("")}
+      </select>
+      <button class="btn btn-primary big" id="go" style="width:100%;justify-content:center">🚀 Начать обучение</button>
+      <div class="hint">⏱️ Модуль — 10–15 минут · результат попадёт в таблицу лидеров по вашему офису</div>
+    </div>`;
+  if(S.name) $("name").value = S.name;
+  $("go").onclick = () => {
+    const n = $("name").value.trim();
+    const off = $("office").value;
+    if(!n){ $("name").style.borderColor="var(--red)"; $("name").placeholder="Введите имя!"; return; }
+    if(!off){ $("office").style.borderColor="var(--red)"; return; }
+    S.name = n; S.office = off;
+    startModule(id);
+  };
+  render();
+}
+
+function startModule(id){
+  const m = MODULES.find(x=>x.id===id);
+  S.mod = m; S.step = 0; S.start = Date.now(); S.saved = false; S.sheetSent = false;
+  showSlide(0);
+}
+
+function showSlide(i){
+  S.step = i;
+  const m = S.mod;
+  const s = m.slides[i];
+  updateBar(i, m.slides.length + m.quiz.length);
+  let cp = "";
+  if(s.checkpoint){
+    cp = `<div class="check"><h4>❓ ${s.checkpoint.q}</h4>
+      ${s.checkpoint.opts.map((o,k)=>`<button class="opt" data-cp="${k}">${String.fromCharCode(65+k)}. ${o}</button>`).join("")}
+      <div class="check-msg" id="cpmsg"></div></div>`;
+  }
+  const prevBtn = i>0 ? `<button class="btn btn-ghost" id="prev">← Назад</button>` : `<span></span>`;
+  const nextBtn = s.checkpoint
+    ? `<button class="btn btn-primary" id="next" disabled>Далее →</button>`
+    : `<button class="btn btn-primary" id="next">${i===m.slides.length-1 ? "К тесту 🎯" : "Далее →"}</button>`;
+  view.innerHTML = `
+    <div class="step">${m.icon} ${m.title} · Раздел ${i+1} из ${m.slides.length}</div>
+    <div class="slide-title">${s.title}</div>
+    <div class="slide-body">${s.body}</div>
+    ${cp}
+    <div class="nav">${prevBtn}${nextBtn}</div>`;
+  if($("prev")) $("prev").onclick = ()=>showSlide(i-1);
+  const nb = $("next");
+  if(s.checkpoint){
+    const opts = document.querySelectorAll(".opt");
+    opts.forEach((b,k)=> b.onclick = ()=>{
+      opts.forEach(o=>o.disabled=true);
+      b.classList.add(k===s.checkpoint.answer ? "sel-correct":"sel-wrong");
+      opts[s.checkpoint.answer].classList.add("sel-correct");
+      if(k===s.checkpoint.answer){
+        $("cpmsg").innerHTML = `<span class="good">✅ ${s.checkpoint.ok}</span>`;
+      } else {
+        $("cpmsg").innerHTML = `<span class="bad">❌ ${s.checkpoint.bad}</span><br><small>Этот вопрос встретится вам в тесте!</small>`;
+      }
+      nb.disabled = false;
+    });
+  }
+  nb.onclick = ()=>{
+    if(i===m.slides.length-1) startQuiz(); else showSlide(i+1);
+  };
+  render();
+}
+
+/* ================= ТЕСТ ================= */
+function startQuiz(){
+  S.quiz = shuffle(S.mod.quiz);
+  S.qi = 0; S.score = 0; S.wrong = 0;
+  showQuiz();
+}
+
+function showQuiz(){
+  const m = S.mod;
+  const q = S.quiz[S.qi];
+  updateBar(m.slides.length + S.qi, m.slides.length + m.quiz.length);
+  view.innerHTML = `
+    <div class="quiz-head">
+      <span class="q-num">📝 Вопрос ${S.qi+1} из ${m.quiz.length}</span>
+      <span class="q-num">Счёт: ${S.score} из ${S.qi}</span>
+    </div>
+    <div class="q-title">${q.q}</div>
+    ${q.opts.map((o,k)=>`<button class="opt" data-q="${k}">${String.fromCharCode(65+k)}. ${o}</button>`).join("")}
+    <div id="fb"></div>
+    <div class="nav" id="qnav" style="justify-content:flex-end"></div>`;
+  const opts = document.querySelectorAll(".opt");
+  opts.forEach((b,k)=> b.onclick = ()=>{
+    if(!b.disabled){
+      opts.forEach(o=>o.disabled=true);
+      const correct = k===q.a;
+      b.classList.add(correct ? "sel-correct":"sel-wrong");
+      opts[q.a].classList.add("sel-correct");
+      if(correct){ S.score++; } else { S.wrong++; }
+      $("fb").innerHTML = `<div class="feedback ${correct?'good':'bad'}"><b>${correct?"✅ Верно!":"❌ Неверно"}</b><br>${q.exp}</div>`;
+      const last = S.qi === m.quiz.length-1;
+      $("qnav").innerHTML = `<button class="btn btn-primary" id="qnext">${last ? "Показать результат 🎉" : "Следующий →"}</button>`;
+      $("qnext").onclick = ()=> last ? showResult() : (S.qi++, showQuiz());
+    }
+  });
+  render();
+}
+
+/* ================= РЕЗУЛЬТАТ ================= */
+function showResult(){
+  const m = S.mod;
+  const total = m.quiz.length;
+  const prc = Math.round(S.score/total*100);
+  const sec = (Date.now()-S.start)/1000;
+  const g = GRADES.find(g=>prc>=g.min);
+  updateBar(1,1);
+  if(!S.saved){
+    saveLeader({ name:S.name, office:S.office, topic:m.id, topicTitle:m.title, score:S.score, total, pct:prc, sec, date:new Date().toLocaleString("ru-RU") });
+    S.saved = true;
+  }
+  fireConfetti(prc>=75);
+  view.innerHTML = `
+    <div class="result-top">
+      <div class="step">${m.icon} ${m.title} · Результат</div>
+      <div class="big-score">${S.score}<b>/${total}</b></div>
+      <div style="font-size:16px;color:var(--muted);margin-top:2px">${prc}% правильных ответов</div>
+      <div class="grade ${g.cls}">${g.name}</div>
+      <div class="result-stats">
+        <div class="stat"><b>${S.wrong}</b><span>ошибок</span></div>
+        <div class="stat"><b>${fmtTime(sec)}</b><span>время</span></div>
+        <div class="stat"><b>${S.office}</b><span>офис</span></div>
+      </div>
+      <p style="color:var(--muted);font-size:14px;margin-top:6px">${g.note}</p>
+    </div>
+    <div class="nav" style="flex-direction:column">
+      <button class="btn btn-blue" id="sendres" style="justify-content:center">📤 Отправить результат в таблицу</button>
+      <div id="sendStatus" class="hint" style="display:none"></div>
+      <button class="btn btn-ghost" id="tolb" style="justify-content:center">🏆 Смотреть таблицу лидеров</button>
+      <button class="btn btn-ghost" id="more" style="justify-content:center">📚 Пройти другой модуль</button>
+      <button class="btn btn-ghost" id="again" style="justify-content:center">🔄 Пройти этот модуль ещё раз</button>
+    </div>`;
+  $("sendres").onclick = ()=>sendResult();
+  $("tolb").onclick = ()=>screenLeaders();
+  $("more").onclick = ()=>screenTopics();
+  $("again").onclick = ()=>startModule(m.id);
+  render();
+  if(!S.sheetSent){ S.sheetSent = true; setTimeout(sendResult, 700); }
+}
+
+/* ================= ОТПРАВКА РЕЗУЛЬТАТА В GOOGLE-ТАБЛИЦУ ================= */
+function sendResult(){
+  const status = $("sendStatus");
+  status.style.display = "block";
+  if(!WEBHOOK_URL){
+    status.style.color = "var(--bad)";
+    status.textContent = "⚠️ Отправка не настроена. Вставьте URL веб-приложения Apps Script в константу WEBHOOK_URL.";
+    return;
+  }
+  if(!S.name || !S.office){
+    status.style.color = "var(--bad)";
+    status.textContent = "❌ Не заполнены имя или офис. Выберите модуль заново и пройдите до конца.";
+    return;
+  }
+  const m = S.mod;
+  const payload = {
+    date: new Date().toLocaleString("ru-RU"),
+    name: S.name,
+    office: S.office,
+    topic: m.title,
+    topicId: m.id,
+    score: S.score,
+    total: m.quiz.length,
+    pct: Math.round(S.score/m.quiz.length*100),
+    sec: Math.round((Date.now()-S.start)/1000)
+  };
+  status.style.color = "var(--muted)";
+  status.textContent = "⏳ Отправка...";
+  fetch(WEBHOOK_URL, {
+    method:"POST",
+    mode:"no-cors",
+    redirect:"follow",
+    headers:{ "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  }).then(()=>{
+    status.style.color = "var(--ok)";
+    status.textContent = "✅ Результат отправлен в таблицу!";
+    $("sendres").disabled = true;
+    $("sendres").textContent = "📤 Результат отправлен";
+  }).catch(()=>{
+    status.style.color = "var(--bad)";
+    status.textContent = "❌ Ошибка сети. Проверьте подключение и нажмите кнопку ещё раз.";
+  });
+}
+
+/* ================= ЛИДЕРБОРД ================= */
+function screenLeaders(filter){
+  S.lbFilter = filter || S.lbFilter || "all";
+  updateBar(1,1);
+  const all = getLeaders();
+  const list = all.filter(e=> (S.lbFilter==="all" || e.topic===S.lbFilter) && (S.lbOffice==="all" || e.office===S.lbOffice));
+  const sorted = list.sort((a,b)=> b.pct-a.pct || a.sec-b.sec || a.date.localeCompare(b.date));
+  const top = sorted.slice(0,10);
+  const medals = ["🥇","🥈","🥉","","","","","","",""];
+  const tabs = `<div class="tabs">
+      <button class="tab ${S.lbFilter==="all"?"on":""}" data-f="all">🏆 Все модули</button>
+      ${MODULES.map(m=>`<button class="tab ${S.lbFilter===m.id?"on":""}" data-f="${m.id}">${m.icon} ${m.title}</button>`).join("")}
+    </div>`;
+  const offSel = `<div style="max-width:340px;margin:0 auto 14px">
+      <select id="lboff">
+        <option value="all">Все офисы</option>
+        ${OFFICES.map(o=>`<option value="${o}" ${S.lbOffice===o?"selected":""}>${o}</option>`).join("")}
+      </select>
+    </div>`;
+  let rows = "";
+  if(top.length===0){
+    rows = `<div class="alert blue" style="text-align:center">Пока нет результатов в этом разрезе — пройдите обучение и станьте первым!</div>`;
+  } else {
+    rows = `<ul class="lb">` + top.map((e,i)=>{
+      const isMe = S.name && e.name.toLowerCase()===S.name.toLowerCase();
+      const gi = MODULES.findIndex(x=>x.id===e.topic);
+      return `<li class="${isMe?'me':''}">
+        <span class="pos">${medals[i] || i+1}</span>
+        <span class="who"><b>${e.name}${isMe?" — это вы":""}</b><small>${e.score}/${e.total} верных · ${fmtTime(e.sec)} · офис: ${e.office||"—"}</small></span>
+        <span class="tpc g${gi+1}" title="${e.topicTitle}">${e.topicTitle.split(" ")[0]}</span>
+        <span class="pts">${e.pct}%</span>
+      </li>`;
+    }).join("") + `</ul>`;
+  }
+  view.innerHTML = `
+    <div class="center">
+      <div style="font-size:46px">🏆</div>
+      <div class="big-title">Таблица лидеров</div>
+      <p class="sub">Топ-10 сотрудников · разрез по офисам и модулям</p>
+    </div>
+    ${tabs}
+    ${offSel}
+    ${rows}
+    <div class="nav" style="flex-direction:column">
+      <button class="btn btn-primary" id="tomod" style="justify-content:center">📚 Выбрать модуль обучения</button>
+      ${S.saved && S.mod ? `<button class="btn btn-ghost" id="myres" style="justify-content:center">📊 Мой последний результат</button>` : ""}
+    </div>`;
+  document.querySelectorAll(".tab").forEach(b=> b.onclick = ()=>screenLeaders(b.dataset.f));
+  $("lboff").onchange = ()=>{ S.lbOffice = $("lboff").value; screenLeaders(); };
+  $("tomod").onclick = ()=>screenTopics();
+  if($("myres")) $("myres").onclick = ()=>showResult();
+  render();
+}
+
+/* ================= КОНФЕТТИ ================= */
+function fireConfetti(big){
+  const c = $("confetti"), ctx = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const colors = ["#e31e24","#f59e0b","#0b5fbf","#16a34a","#f472b6","#8b5cf6","#ffffff"];
+  const n = big?180:70;
+  const parts = Array.from({length:n},()=>({
+    x:Math.random()*c.width, y:-20-Math.random()*c.height*0.3,
+    w:6+Math.random()*8, h:8+Math.random()*10,
+    c:colors[Math.floor(Math.random()*colors.length)],
+    vy:2+Math.random()*3.5, vx:-2+Math.random()*4, rot:Math.random()*Math.PI, vr:-.15+Math.random()*.3
+  }));
+  let frames = 0;
+  (function tick(){
+    ctx.clearRect(0,0,c.width,c.height);
+    parts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      if(p.y>c.height+20){ p.y=-20; p.x=Math.random()*c.width; }
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    });
+    if(frames++<220) requestAnimationFrame(tick); else ctx.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+screenTopics();
+</script>
+</body>
+</html>
